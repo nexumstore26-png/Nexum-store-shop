@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111"><title>NEXUM SHOP</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101010;color:#f4f4f4;font:16px Arial,sans-serif}
+header{position:sticky;top:0;background:#080808;border-bottom:1px solid #333;padding:15px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.logo{font-size:24px;font-weight:900;letter-spacing:2px}.logo b{color:#ff7900}
+button{background:#ff7900;color:#111;border:0;border-radius:9px;padding:11px 14px;font-weight:bold;cursor:pointer}
+.secondary{background:#333;color:white}.hero{padding:25px 17px;background:linear-gradient(130deg,#282828,#111);border-bottom:2px solid #ff7900}
+.hero h1{margin:0 0 9px;font-size:28px}.hero p{color:#bbb;margin:0 0 16px}.bar{display:flex;gap:8px;padding:14px}.bar input{flex:1;min-width:0}
+input,select,textarea{padding:11px;border:1px solid #444;border-radius:8px;background:#222;color:#fff;width:100%;margin:5px 0}
+.tabs{display:flex;gap:8px;padding:0 14px 14px}.tabs button{background:#333;color:#fff}.tabs button.on{background:#ff7900;color:#111}
+h2{padding:0 15px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 13px 25px}
+.card{background:#1c1c1c;border:1px solid #333;border-radius:13px;overflow:hidden}.visual{height:115px;background:#292929;display:grid;place-items:center;font-size:45px}.inside{padding:12px}.inside h3{font-size:15px;margin:0 0 7px}.small{font-size:12px;color:#aaa}.price{color:#ff7900;font-size:18px;font-weight:bold;margin:10px 0}.inside button{width:100%}
+.overlay{display:none;position:fixed;inset:0;background:#000b;z-index:8;align-items:flex-end}.sheet{background:#171717;border-radius:18px 18px 0 0;padding:18px;width:100%;max-height:92vh;overflow:auto}.close{float:right;background:#333;color:white}.line{padding:10px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:10px}.total{color:#ff7900;font-size:22px;font-weight:bold;margin:18px 0}.hidden{display:none!important}.admin{padding:14px}.adminbox{background:#1b1b1b;border:1px solid #333;border-radius:12px;padding:14px;margin-bottom:14px}.adminitem{padding:10px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:8px;align-items:center}.adminitem button{padding:7px}.notice{font-size:12px;line-height:1.5;color:#bbb}footer{text-align:center;color:#777;padding:22px;font-size:12px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(4,1fr);max-width:1100px;margin:auto}.hero,.bar,.tabs{max-width:1100px;margin:auto}.sheet{max-width:600px;margin:auto}}
+</style></head><body>
+<header><div class="logo">NEXUM <b>SHOP</b></div><div><button class="secondary" onclick="showAdmin()">Admin</button> <button onclick="openCart()">🛒 <span id="qty">0</span></button></div></header>
+<section class="hero"><h1>Tecnologia do seu jeito.</h1><p>Celulares e acessórios com praticidade e confiança.</p><button onclick="document.getElementById('catalog').scrollIntoView()">Explorar produtos</button></section>
+<div class="bar"><input id="search" placeholder="Buscar produto..." oninput="render()"><button onclick="openCart()">Carrinho</button></div>
+<div class="tabs"><button class="on" onclick="filter('Todos',this)">Todos</button><button onclick="filter('Celulares',this)">Celulares</button><button onclick="filter('Acessórios',this)">Acessórios</button></div>
+<h2 id="catalog">Produtos</h2><div id="products" class="grid"></div>
+<footer>NEXUM SHOP • Protótipo de loja<br>Valores e produtos de demonstração. Configure dados reais antes de publicar.</footer>
+<div id="overlay" class="overlay" onclick="if(event.target.id==='overlay')closeSheet()"><div class="sheet"><button class="close" onclick="closeSheet()">Fechar ✕</button><div id="sheetcontent"></div></div></div>
+<script>
+const initial=[
+{id:1,name:"Smartphone Android",category:"Celulares",desc:"Modelo de entrada • exemplo",price:899.90,stock:8,emoji:"📱"},
+{id:2,name:"Smartphone Premium",category:"Celulares",desc:"Modelo premium • exemplo",price:2499.90,stock:4,emoji:"📲"},
+{id:3,name:"Fone Bluetooth",category:"Acessórios",desc:"Áudio sem fio • exemplo",price:129.90,stock:15,emoji:"🎧"},
+{id:4,name:"Carregador USB-C",category:"Acessórios",desc:"Carregamento rápido • exemplo",price:79.90,stock:20,emoji:"🔌"},
+{id:5,name:"Capa protetora",category:"Acessórios",desc:"Proteção • exemplo",price:39.90,stock:25,emoji:"📦"},
+{id:6,name:"Película",category:"Acessórios",desc:"Proteção de tela • exemplo",price:29.90,stock:30,emoji:"🛡️"}];
+let items=JSON.parse(localStorage.getItem("nexum_products")||"null")||initial;
+let orders=JSON.parse(localStorage.getItem("nexum_orders")||"[]"),cart=[],current="Todos";
+const save=()=>localStorage.setItem("nexum_products",JSON.stringify(items));
+const money=n=>Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function render(){let q=document.getElementById("search").value.toLowerCase();let list=items.filter(x=>(current==="Todos"||x.category===current)&&x.name.toLowerCase().includes(q)&&x.stock>0);
+document.getElementById("products").innerHTML=list.map(x=>`<article class="card"><div class="visual">${x.emoji||"📱"}</div><div class="inside"><h3>${esc(x.name)}</h3><div class="small">${esc(x.desc||"")}</div><div class="price">${money(x.price)}</div><div class="small">Estoque: ${x.stock}</div><br><button onclick="add(${x.id})">Adicionar</button></div></article>`).join("")||"<p style='padding:15px'>Nenhum produto encontrado.</p>";document.getElementById("qty").textContent=cart.length}
+function filter(c,b){current=c;document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");render()}
+function add(id){let p=items.find(x=>x.id===id);if(p&&cart.filter(x=>x.id===id).length<p.stock){cart.push(p);render();alert("Adicionado ao carrinho")}else alert("Estoque insuficiente")}
+function openCart(){document.getElementById("overlay").style.display="flex";cartView()}
+function closeSheet(){document.getElementById("overlay").style.display="none"}
+function cartView(){let sum=cart.reduce((s,p)=>s+Number(p.price),0);document.getElementById("sheetcontent").innerHTML=`<h2>Seu carrinho</h2>${cart.map((p,i)=>`<div class="line">${esc(p.name)} ${money(p.price)} <button class="secondary" onclick="cart.splice(${i},1);cartView();render()">×</button></div>`).join("")||"Carrinho vazio"}<div class="total">Total: ${money(sum)}</div><h3>Finalizar pedido</h3><input id="buyer" placeholder="Nome completo"><input id="whats" placeholder="WhatsApp com DDD"><input id="address" placeholder="Endereço ou retirada na loja"><select id="pay"><option>Pix</option><option>Cartão de crédito</option></select><p class="notice">Checkout demonstrativo. Não há cobrança real neste protótipo. A integração com Mercado Pago deve ocorrer em servidor seguro.</p><button style="width:100%" onclick="placeOrder()">Enviar pedido de teste</button>`}
+function placeOrder(){if(!cart.length)return alert("Carrinho vazio");let buyer=document.getElementById("buyer").value,whats=document.getElementById("whats").value,address=document.getElementById("address").value;if(!buyer||!whats||!address)return alert("Preencha nome, WhatsApp e endereço");let o={id:Date.now(),buyer,whats,address,payment:document.getElementById("pay").value,products:cart.map(x=>x.name),total:cart.reduce((s,p)=>s+Number(p.price),0),status:"Recebido (teste)",date:new Date().toLocaleString("pt-BR")};orders.unshift(o);localStorage.setItem("nexum_orders",JSON.stringify(orders));cart.forEach(c=>{let p=items.find(x=>x.id===c.id);if(p)p.stock=Math.max(0,p.stock-1)});save();cart=[];closeSheet();render();alert("Pedido demonstrativo registrado. Nenhum pagamento foi cobrado.")}
+function showAdmin(){document.getElementById("overlay").style.display="flex";adminView()}
+function adminView(){document.getElementById("sheetcontent").innerHTML=`<h2>Painel NEXUM</h2><p class="notice">Área de administração local do protótipo. Os dados ficam neste navegador, não em nuvem.</p><div class="adminbox"><h3>Cadastrar produto</h3><input id="pn" placeholder="Nome do produto"><select id="pc"><option>Celulares</option><option>Acessórios</option></select><input id="pd" placeholder="Descrição"><input id="pp" type="number" step=".01" placeholder="Preço em R$"><input id="ps" type="number" placeholder="Quantidade em estoque"><input id="pe" placeholder="Emoji/foto simbólica (ex. 📱)"><button onclick="saveProduct()">Salvar produto</button></div><div class="adminbox"><h3>Produtos cadastrados</h3>${items.map(p=>`<div class="adminitem"><span>${esc(p.name)}<br><small>${money(p.price)} • estoque ${p.stock}</small></span><button class="secondary" onclick="editProduct(${p.id})">Editar</button><button onclick="delProduct(${p.id})">Excluir</button></div>`).join("")}</div><div class="adminbox"><h3>Pedidos (teste)</h3>${orders.map(o=>`<div class="adminitem"><span>#${o.id}<br>${esc(o.buyer)} • ${money(o.total)}<br><small>${o.date} • ${esc(o.status)}</small></span></div>`).join("")||"Nenhum pedido ainda"}</div>`}
+function saveProduct(){let name=pn.value.trim(),price=Number(pp.value),stock=Number(ps.value);if(!name||price<=0||stock<0)return alert("Informe nome, preço e estoque válidos");items.push({id:Date.now(),name,category:pc.value,desc:pd.value,price,stock,emoji:pe.value||"📱"});save();adminView();render()}
+function editProduct(id){let p=items.find(x=>x.id===id),n=prompt("Nome",p.name);if(n===null)return;let pr=prompt("Preço",p.price),st=prompt("Estoque",p.stock);p.name=n;p.price=Number(pr)||p.price;p.stock=Math.max(0,Number(st)||0);save();adminView();render()}
+function delProduct(id){if(confirm("Excluir produto?")){items=items.filter(x=>x.id!==id);save();adminView();render()}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+render();
+</script></body></html>
